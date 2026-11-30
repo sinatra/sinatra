@@ -1684,9 +1684,6 @@ The options are:
       (default), <tt>:attachment</tt> and <tt>:inline</tt>
     </dd>
 
-  <dt>length</dt>
-    <dd>Value for Content-Length header, defaults to file size.</dd>
-
   <dt>status</dt>
     <dd>
       Status code to be sent. Useful when sending a static file as an error
