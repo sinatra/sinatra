@@ -2111,8 +2111,11 @@ set :protection, :session => true
       enable if using rackup or other means.
     </dd>
 
-  <dt>running</dt>
-    <dd>Is the built-in server running now? Do not change this setting!</dd>
+  <dt>running_server</dt>
+    <dd>
+      The built-in server instance while it is running, <tt>nil</tt>
+      otherwise. Use <tt>running?</tt> to check it. Do not change this setting!
+    </dd>
 
   <dt>server</dt>
     <dd>
