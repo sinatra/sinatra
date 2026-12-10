@@ -1923,6 +1923,9 @@ of common vulnerabilities):
 disable :protection
 ```
 
+This also turns off `Rack::Protection::HostAuthorization`. A `protection`
+options hash keeps host authorization on.
+
 To skip a single defense layer, set `protection` to an options hash:
 
 ```ruby
