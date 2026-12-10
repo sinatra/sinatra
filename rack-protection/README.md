@@ -75,6 +75,19 @@ use Rack::Protection::ContentSecurityPolicy,
 run MyApp
 ```
 
+Send `X-XSS-Protection: 0` instead of the default `1; mode=block`:
+
+``` ruby
+# config.ru
+require 'rack/protection'
+
+use Rack::Protection, xss_mode: 0
+
+run MyApp
+```
+
+Use `xss_mode: nil` to not send the header at all.
+
 Disable more than one protection middleware:
 
 ``` ruby
@@ -110,7 +123,7 @@ Prevented by:
 Prevented by:
 
 * [`Rack::Protection::EscapedParams`][escaped-params] (not included by `use Rack::Protection`)
-* [`Rack::Protection::XSSHeader`][xss-header] (Internet Explorer and Chrome only)
+* [`Rack::Protection::XSSHeader`][xss-header] (deprecated header, ignored by modern browsers)
 * [`Rack::Protection::ContentSecurityPolicy`][content-security-policy]
 
 ## Clickjacking

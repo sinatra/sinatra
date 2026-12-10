@@ -1,5 +1,9 @@
 ## Unreleased
 
+* New: Allow `Rack::Protection::XSSHeader` to send `X-XSS-Protection: 0` or to omit the header ([#2208](https://github.com/sinatra/sinatra/issues/2208))
+  * Set `xss_mode: 0` to send `0`, as recommended by OWASP, or `xss_mode: nil` to not send the header
+  * The default remains `1; mode=block` for backward compatibility
+
 ## 4.2.2 / 2026-11-17
 
 * Fix: Require a dot before the domain for leading-dot `permitted_hosts` in `Rack::Protection::HostAuthorization`
