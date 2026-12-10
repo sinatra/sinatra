@@ -25,6 +25,35 @@ RSpec.describe Rack::Protection::XSSHeader do
     expect(get('/', {}, 'wants' => 'application/xhtml').headers['X-XSS-Protection']).to eq('1; mode=foo')
   end
 
+  it 'should allow disabling the XSS filter' do
+    mock_app do
+      use Rack::Protection::XSSHeader, xss_mode: 0
+      run DummyApp
+    end
+
+    expect(get('/', {}, 'wants' => 'text/html').headers['X-XSS-Protection']).to eq('0')
+  end
+
+  it 'should allow disabling the XSS filter with a String' do
+    mock_app do
+      use Rack::Protection::XSSHeader, xss_mode: '0'
+      run DummyApp
+    end
+
+    expect(get('/', {}, 'wants' => 'text/html').headers['X-XSS-Protection']).to eq('0')
+  end
+
+  it 'should allow not sending the X-XSS-Protection header' do
+    mock_app do
+      use Rack::Protection::XSSHeader, xss_mode: nil
+      run DummyApp
+    end
+
+    get('/', {}, 'wants' => 'text/html')
+    expect(headers['X-XSS-Protection']).to be_nil
+    expect(headers['X-Content-Type-Options']).to eq('nosniff')
+  end
+
   it 'should not override the header if already set' do
     mock_app with_headers('x-xss-protection' => '0')
     expect(get('/', {}, 'wants' => 'text/html').headers['X-XSS-Protection']).to eq('0')
