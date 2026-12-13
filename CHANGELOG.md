@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Change: `disable :protection` now also disables `Rack::Protection::HostAuthorization`
+  * `set :protection, except: ...` keeps host authorization on
+
 ## 4.2.2 / 2026-11-17
 
 * Fix: Require a dot before the domain for leading-dot `permitted_hosts` in `Rack::Protection::HostAuthorization`

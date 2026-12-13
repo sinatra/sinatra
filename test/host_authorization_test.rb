@@ -100,6 +100,39 @@ class HostAuthorization < Minitest::Test
       assert_equal "OK", response.body
     end
 
+    it "does not authorize hosts when protection is disabled" do
+      mock_app do
+        disable :protection
+        set :host_authorization, { permitted_hosts: ["allowed.org"] }
+
+        get("/") { "OK" }
+      end
+
+      headers = { "HTTP_HOST" => "bad-host.org" }
+      request = Rack::MockRequest.new(@app)
+      response = request.get("/", headers)
+
+      assert_equal 200, response.status
+      assert_equal "OK", response.body
+    end
+
+    it "still authorizes hosts when protection is enabled with exceptions" do
+      allowed_host = "allowed.org"
+      mock_app do
+        set :protection, except: :path_traversal
+        set :host_authorization, { permitted_hosts: [allowed_host] }
+
+        get("/") { "OK" }
+      end
+
+      headers = { "HTTP_HOST" => "bad-host.org" }
+      request = Rack::MockRequest.new(@app)
+      response = request.get("/", headers)
+
+      assert_equal 403, response.status
+      assert_equal "Host not permitted", response.body
+    end
+
     it "stops the request using the configured response" do
       allowed_host = "allowed.org"
       status = 418

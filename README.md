@@ -1923,6 +1923,9 @@ of common vulnerabilities):
 disable :protection
 ```
 
+This also turns off `Rack::Protection::HostAuthorization`. A `protection`
+options hash keeps host authorization on.
+
 To skip a single defense layer, set `protection` to an options hash:
 
 ```ruby
@@ -2012,6 +2015,10 @@ set :protection, :session => true
       The middleware can block requests with unrecognized hostnames, to prevent DNS rebinding
       and other host header attacks. It checks the <tt>Host</tt>, <tt>X-Forwarded-Host</tt>
       and <tt>Forwarded</tt> headers.
+    </p>
+    <p>
+      Disabling protection with <tt>disable :protection</tt> also turns host authorization
+      off. A <tt>protection</tt> options hash keeps it on.
     </p>
     <p>
       Useful options are:
