@@ -2017,6 +2017,10 @@ set :protection, :session => true
       and <tt>Forwarded</tt> headers.
     </p>
     <p>
+      Disabling protection with <tt>disable :protection</tt> also turns host authorization
+      off. A <tt>protection</tt> options hash keeps it on.
+    </p>
+    <p>
       Useful options are:
       <ul>
         <li><tt>permitted_hosts</tt> – an array of hostnames (and <tt>IPAddr</tt> objects) your app recognizes
