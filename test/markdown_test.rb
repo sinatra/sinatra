@@ -25,6 +25,12 @@ MarkdownTest = proc do
     commonmarker_v1_or_higher? && Gem::Version.new(::Commonmarker::VERSION) >= Gem::Version.new('2.9.0')
   end
 
+  # commonmarker 3.0.0 switched to plain CommonMark defaults: the header_ids extension
+  # is off, so headings have no id attribute and no anchor link
+  def commonmarker_v3_or_higher?
+    commonmarker_v1_or_higher? && Gem::Version.new(::Commonmarker::VERSION) >= Gem::Version.new('3.0.0')
+  end
+
   it 'uses the correct engine' do
     assert_equal engine, Tilt[:md]
     assert_equal engine, Tilt[:mkd]
@@ -34,7 +40,9 @@ MarkdownTest = proc do
   it 'renders inline markdown strings' do
     markdown_app { markdown '# Hiya' }
     assert ok?
-    if commonmarker_v2_9_or_higher?
+    if commonmarker_v3_or_higher?
+      assert_equal "<h1>Hiya</h1>\n", body
+    elsif commonmarker_v2_9_or_higher?
       assert_equal "<h1 id=\"hiya\">Hiya<a href=\"#hiya\" aria-label=\"Link to heading 'Hiya'\" " \
                    "data-heading-content=\"Hiya\" class=\"anchor\"></a></h1>\n", body
     elsif commonmarker_v1_or_higher?
@@ -47,7 +55,9 @@ MarkdownTest = proc do
   it 'renders .markdown files in views path' do
     markdown_app { markdown :hello }
     assert ok?
-    if commonmarker_v2_9_or_higher?
+    if commonmarker_v3_or_higher?
+      assert_equal "<h1>Hello From Markdown</h1>\n", body
+    elsif commonmarker_v2_9_or_higher?
       assert_equal "<h1 id=\"hello-from-markdown\">Hello From Markdown<a href=\"#hello-from-markdown\" " \
                    "aria-label=\"Link to heading 'Hello From Markdown'\" " \
                    "data-heading-content=\"Hello From Markdown\" class=\"anchor\"></a></h1>\n", body
