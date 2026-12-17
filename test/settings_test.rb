@@ -524,6 +524,14 @@ class SettingsTest < Minitest::Test
       @application.app_file = __FILE__
       assert_equal File.expand_path(__dir__), @application.root
     end
+
+    it 'is memoized until app_file changes' do
+      @base.app_file = __FILE__
+      assert_same @base.root, @base.root
+
+      @base.app_file = File.join(__dir__, 'other', 'app.rb')
+      assert_equal File.expand_path(File.join(__dir__, 'other')), @base.root
+    end
   end
 
   describe 'views' do

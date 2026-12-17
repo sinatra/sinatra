@@ -2001,7 +2001,15 @@ module Sinatra
     set :strict_paths, true
 
     set :app_file, nil
-    set :root, proc { app_file && File.expand_path(File.dirname(app_file)) }
+    # Memoized per app_file, since root is read on (nearly) every request
+    # through views/public_folder, but only changes when app_file does.
+    set :root, proc {
+      if @root_app_file != app_file
+        @root_app_file = app_file
+        @root = app_file && File.expand_path(File.dirname(app_file))
+      end
+      @root
+    }
     set :views, proc { root && File.join(root, 'views') }
     set :reload_templates, proc { development? }
     set :lock, false
