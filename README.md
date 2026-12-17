@@ -2846,6 +2846,14 @@ Options are:
 -x # turn on the mutex lock (default is off)
 ```
 
+With Rack 3, server handlers are no longer provided by `Rack::Handler`.
+Sinatra uses the `rackup` gem to select a handler. To run a classic Sinatra
+app with Puma, install `rackup` and `puma` as shown above, then run:
+
+```shell
+ruby myapp.rb -s puma
+```
+
 ### Multi-threading
 
 _Paraphrasing from
