@@ -224,7 +224,8 @@ Or with a block parameter:
 
 ```ruby
 get %r{/hello/([\w]+)} do |c|
-  # Matches "GET /meta/hello/world", "GET /hello/world/1234" etc.
+  # Matches "GET /hello/world", "GET /hello/sinatra" etc.
+  # The pattern is anchored, so "GET /hello/world/1234" does not match.
   "Hello, #{c}!"
 end
 ```
@@ -1082,7 +1083,7 @@ end
 
 get '/foo/*' do
   @note #=> 'Hi!'
-  params['splat'] #=> 'bar/baz'
+  params['splat'] #=> ["bar/baz"]
 end
 ```
 
