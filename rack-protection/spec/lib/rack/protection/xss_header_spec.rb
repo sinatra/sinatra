@@ -3,12 +3,12 @@
 RSpec.describe Rack::Protection::XSSHeader do
   it_behaves_like 'any rack application'
 
-  it 'should set the X-XSS-Protection' do
-    expect(get('/', {}, 'wants' => 'text/html;charset=utf-8').headers['X-XSS-Protection']).to eq('1; mode=block')
+  it 'should disable the legacy XSS filter by default' do
+    expect(get('/', {}, 'wants' => 'text/html;charset=utf-8').headers['X-XSS-Protection']).to eq('0')
   end
 
-  it 'should set the X-XSS-Protection for XHTML' do
-    expect(get('/', {}, 'wants' => 'application/xhtml+xml').headers['X-XSS-Protection']).to eq('1; mode=block')
+  it 'should disable the legacy XSS filter for XHTML by default' do
+    expect(get('/', {}, 'wants' => 'application/xhtml+xml').headers['X-XSS-Protection']).to eq('0')
   end
 
   it 'should not set the X-XSS-Protection for other content types' do
@@ -23,6 +23,24 @@ RSpec.describe Rack::Protection::XSSHeader do
     end
 
     expect(get('/', {}, 'wants' => 'application/xhtml').headers['X-XSS-Protection']).to eq('1; mode=foo')
+  end
+
+  it 'should allow opting in to the blocking mode' do
+    mock_app do
+      use Rack::Protection::XSSHeader, xss_mode: :block
+      run DummyApp
+    end
+
+    expect(get('/', {}, 'wants' => 'text/html').headers['X-XSS-Protection']).to eq('1; mode=block')
+  end
+
+  it 'should emit 0 when xss_mode is 0' do
+    mock_app do
+      use Rack::Protection::XSSHeader, xss_mode: 0
+      run DummyApp
+    end
+
+    expect(get('/', {}, 'wants' => 'text/html').headers['X-XSS-Protection']).to eq('0')
   end
 
   it 'should not override the header if already set' do

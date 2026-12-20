@@ -1,5 +1,10 @@
 ## Unreleased
 
+* Security: `Rack::Protection::XSSHeader` now sends `X-XSS-Protection: 0` by default
+  * Disables the legacy browser XSS filter, matching current OWASP guidance and Rails
+  * `xss_mode: :block` (or another mode) still emits `X-XSS-Protection: 1; mode=...`
+  * Passing `xss_mode: 0` now emits `0` instead of the invalid `1; mode=0`
+
 ## 4.2.2 / 2026-11-17
 
 * Fix: Require a dot before the domain for leading-dot `permitted_hosts` in `Rack::Protection::HostAuthorization`
