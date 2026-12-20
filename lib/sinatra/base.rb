@@ -88,6 +88,11 @@ module Sinatra
       raise BadRequest, "Invalid query parameters: #{Rack::Utils.escape_html(e.message)}"
     rescue EOFError => e
       raise BadRequest, "Invalid multipart/form-data: #{Rack::Utils.escape_html(e.message)}"
+    rescue => e
+      if defined?(Rack::BadRequest) && Rack::BadRequest === e
+        raise BadRequest, "Invalid request parameters: #{Rack::Utils.escape_html(e.message)}"
+      end
+      raise
     end
 
     class AcceptEntry
