@@ -6,22 +6,29 @@ module Rack
   module Protection
     ##
     # Prevented attack::   Non-permanent XSS
-    # Supported browsers:: Internet Explorer 8+ and Chrome
-    # More infos::         http://blogs.msdn.com/b/ie/archive/2008/07/01/ie8-security-part-iv-the-xss-filter.aspx
+    # Supported browsers:: Legacy browsers (Internet Explorer and old Chrome versions)
+    # More infos::         https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-XSS-Protection
     #
-    # Sets X-XSS-Protection header to tell the browser to block attacks.
+    # Sets X-XSS-Protection to disable the legacy browser XSS filter by default.
+    # The filter can introduce XSS vulnerabilities, so 0 matches current guidance.
+    # Set xss_mode to :block or :sanitize only if you need legacy browser support.
     #
     # Options:
-    # xss_mode:: How the browser should prevent the attack (default: :block)
+    # xss_mode:: How the browser should handle the legacy XSS filter (default: 0)
     class XSSHeader < Base
-      default_options xss_mode: :block, nosniff: true
+      default_options xss_mode: 0, nosniff: true
 
       def call(env)
         status, headers, body = @app.call(env)
-        headers['x-xss-protection']       ||= "1; mode=#{options[:xss_mode]}" if html? headers
-        headers['x-content-type-options'] ||= 'nosniff'                       if options[:nosniff]
+        headers['x-xss-protection']       ||= xss_protection_header if html? headers
+        headers['x-content-type-options'] ||= 'nosniff'             if options[:nosniff]
         [status, headers, body]
       end
+
+      private
+        def xss_protection_header
+          options[:xss_mode].to_s == '0' ? '0' : "1; mode=#{options[:xss_mode]}"
+        end
     end
   end
 end

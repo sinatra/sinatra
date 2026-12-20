@@ -110,8 +110,11 @@ Prevented by:
 Prevented by:
 
 * [`Rack::Protection::EscapedParams`][escaped-params] (not included by `use Rack::Protection`)
-* [`Rack::Protection::XSSHeader`][xss-header] (Internet Explorer and Chrome only)
+* [`Rack::Protection::XSSHeader`][xss-header] (sends `X-XSS-Protection: 0` by default to disable the legacy browser XSS filter)
 * [`Rack::Protection::ContentSecurityPolicy`][content-security-policy]
+
+`Rack::Protection::XSSHeader` sends `X-XSS-Protection: 0` by default, matching current
+browser guidance. Pass `xss_mode: :block` to opt in to the legacy blocking header.
 
 ## Clickjacking
 
