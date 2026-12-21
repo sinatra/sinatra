@@ -32,4 +32,27 @@ RSpec.describe Rack::Protection::IPSpoofing do
         'HTTP_X_REAL_IP' => '1.2.3.4')
     expect(last_response).not_to be_ok
   end
+
+  it 'accepts requests with a matching Forwarded header' do
+    get('/', {}, 'HTTP_CLIENT_IP' => '1.2.3.4',
+                 'HTTP_FORWARDED' => 'for=192.168.1.20;for=1.2.3.4;for=127.0.0.1')
+    expect(last_response).to be_ok
+  end
+
+  it 'denies requests where the client spoofs Forwarded but not the IP' do
+    get('/', {}, 'HTTP_CLIENT_IP' => '1.2.3.5', 'HTTP_FORWARDED' => 'for=1.2.3.4')
+    expect(last_response).not_to be_ok
+  end
+
+  it 'accepts Forwarded IPv6 entries with a port' do
+    get('/', {}, 'HTTP_X_REAL_IP' => '2001:db8:cafe::17',
+                 'HTTP_FORWARDED' => 'for=1.2.3.4, for="[2001:db8:cafe::17]:4711"')
+    expect(last_response).to be_ok
+  end
+
+  it 'prefers Forwarded over X-Forwarded-For by default' do
+    get('/', {}, 'HTTP_CLIENT_IP' => '1.2.3.4',
+                 'HTTP_FORWARDED' => 'for=1.2.3.4', 'HTTP_X_FORWARDED_FOR' => '1.2.3.5')
+    expect(last_response).to be_ok
+  end
 end

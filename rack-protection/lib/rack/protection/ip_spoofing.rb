@@ -14,9 +14,9 @@ module Rack
       default_reaction :deny
 
       def accepts?(env)
-        return true unless env.include? 'HTTP_X_FORWARDED_FOR'
+        return true unless env.include?('HTTP_X_FORWARDED_FOR') || env.include?('HTTP_FORWARDED')
 
-        ips = env['HTTP_X_FORWARDED_FOR'].split(',').map(&:strip)
+        ips = Rack::Request.new(env).forwarded_for || []
         return false if env.include?('HTTP_CLIENT_IP') && (!ips.include? env['HTTP_CLIENT_IP'])
         return false if env.include?('HTTP_X_REAL_IP') && (!ips.include? env['HTTP_X_REAL_IP'])
 

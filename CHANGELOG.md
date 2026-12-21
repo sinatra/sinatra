@@ -1,5 +1,7 @@
 ## Unreleased
 
+* New: Support the `Forwarded` header in `Rack::Protection::IPSpoofing` ([#2011](https://github.com/sinatra/sinatra/issues/2011))
+
 ## 4.2.2 / 2026-11-17
 
 * Fix: Require a dot before the domain for leading-dot `permitted_hosts` in `Rack::Protection::HostAuthorization`
