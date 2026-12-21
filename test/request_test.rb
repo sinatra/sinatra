@@ -26,6 +26,19 @@ class RequestTest < Minitest::Test
     assert_raises(Sinatra::BadRequest) { request.params }
   end
 
+  it 'raises Sinatra::BadRequest when Rack raises a BadRequest error' do
+    skip 'Rack::BadRequest is not defined' unless defined?(Rack::BadRequest)
+
+    request = Sinatra::Request.new(
+      'REQUEST_METHOD' => 'POST',
+      'CONTENT_TYPE' => "multipart/form-data; boundary=#{'a' * 100}",
+      'rack.input' => StringIO.new('')
+    )
+
+    error = assert_raises(Sinatra::BadRequest) { request.params }
+    assert_match 'Invalid request parameters', error.message
+  end
+
   it 'is secure when the url scheme is https' do
     request = Sinatra::Request.new('rack.url_scheme' => 'https')
     assert request.secure?

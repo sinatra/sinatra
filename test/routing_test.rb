@@ -56,6 +56,24 @@ class RoutingTest < Minitest::Test
     assert response.bad_request?
   end
 
+  it "400s when Rack raises a BadRequest error while parsing params" do
+    skip 'Rack::BadRequest is not defined' unless defined?(Rack::BadRequest)
+
+    mock_app {
+      post('/foo') { params.to_s }
+    }
+
+    request = Rack::MockRequest.new(@app)
+    response = request.post(
+      '/foo',
+      'CONTENT_TYPE' => "multipart/form-data; boundary=#{'a' * 100}",
+      input: 'x'
+    )
+
+    assert response.bad_request?
+    assert_match 'Invalid request parameters', response.body
+  end
+
   it "404s when no route satisfies the request" do
     mock_app {
       get('/foo') { }
