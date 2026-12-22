@@ -101,6 +101,36 @@ class SettingsTest < Minitest::Test
     assert !@base.foo?
   end
 
+  it 'keeps setting methods defined while a setting is changed' do
+    @base.set :foo, 'bar'
+    sub = Class.new(@base)
+
+    # These hooks run at the point where another thread could call the method.
+    missing = []
+    [@base, sub].each do |app|
+      %i[singleton_method_undefined singleton_method_removed].each do |hook|
+        app.define_singleton_method(hook) { |name| missing << name unless respond_to?(name) }
+      end
+    end
+
+    @base.set :foo, 'biz'
+    sub.set :foo, 'bling'
+    assert_empty missing
+    assert_equal 'biz', @base.foo
+    assert_equal 'bling', sub.foo
+  end
+
+  it 'does not warn about redefined methods when a setting is changed' do
+    verbose, $VERBOSE = $VERBOSE, true
+    assert_silent do
+      @base.set :foo, 'bar'
+      @base.set :foo, nil
+      @base.set :foo, Proc.new { 'baz' }
+    end
+  ensure
+    $VERBOSE = verbose
+  end
+
   it 'uses existing setter methods if detected' do
     class << @base
       def foo
