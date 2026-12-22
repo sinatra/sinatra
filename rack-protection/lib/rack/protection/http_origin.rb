@@ -13,9 +13,11 @@ module Rack
     #                      * https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Origin
     #
     # Rejects any {unsafe request}[https://httpwg.org/specs/rfc9110.html#safe.methods]
-    # whose Origin HTTP header does match one of the origins given to <tt>:permitted_origins</tt>.
+    # whose Origin HTTP header does not match one of the origins given to <tt>:permitted_origins</tt>.
     # Note that if the Origin is the same as the request host, the request is always allowed.
-    # Similarly, if there is not Origin header for an unsafe request, it is always denied.
+    # If there is no Origin header for an unsafe request, it is allowed by default, since
+    # many legitimate clients do not send one; pass <tt>:deny_missing_origin</tt> to reject
+    # such requests instead.
     #
     # == Options
     #
@@ -27,9 +29,12 @@ module Rack
     #
     # [<tt>:allow_if</tt>] A Proc to be used for custom logic, superseding the values in <tt>:permitted_origins</tt>.
     #                      By default, this is <tt>nil</tt>, meaning that <tt>:permitted_origins</tt> control
-    #                      the behavior. Note that if the request's origin is the same as the Origin header,
-    #                      this Proc is not evaluated and the request is allowed.  Further note that if there is no
-    #                      Origin header, this Proc is not evaluated and the request is denied.
+    #                      the behavior. Note that if the Origin is the same as the request host,
+    #                      this Proc is not evaluated and the request is allowed.
+    #
+    # [<tt>:deny_missing_origin</tt>] When <tt>true</tt>, unsafe requests without an Origin header
+    #                      (or with an empty one) are rejected, unless <tt>:allow_if</tt> allows them.
+    #                      Defaults to <tt>false</tt>.
     #
     # [Rack::Protection::Base options] options supported by Rack::Protection::Base may affect this middleware.
     #
@@ -41,7 +46,7 @@ module Rack
     class HttpOrigin < Base
       DEFAULT_PORTS = { 'http' => 80, 'https' => 443, 'coffee' => 80 }
       default_reaction :deny
-      default_options allow_if: nil
+      default_options allow_if: nil, deny_missing_origin: false
 
       def base_url(env)
         request = Rack::Request.new(env)
@@ -51,7 +56,13 @@ module Rack
 
       def accepts?(env)
         return true if safe? env
-        return true unless (origin = env['HTTP_ORIGIN'])
+
+        origin = env['HTTP_ORIGIN']
+        if origin.nil? || origin.empty?
+          return true unless options[:deny_missing_origin]
+
+          return !!options[:allow_if]&.call(env)
+        end
         return true if base_url(env) == origin
         return true if options[:allow_if]&.call(env)
 
