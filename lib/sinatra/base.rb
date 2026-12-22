@@ -1726,7 +1726,9 @@ module Sinatra
       # Dynamically defines a method on settings.
       def define_singleton(name, content = Proc.new)
         singleton_class.class_eval do
-          undef_method(name) if method_defined? name
+          # Aliasing a method to itself avoids the "method redefined" warning.
+          # Undefining it would leave a gap in which other threads can't call it.
+          alias_method(name, name) if method_defined? name
           String === content ? class_eval("def #{name}() #{content}; end") : define_method(name, &content)
         end
       end
