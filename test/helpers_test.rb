@@ -1859,6 +1859,18 @@ class HelpersTest < Minitest::Test
       assert_equal 'http://example.org/foo/bar', body
     end
 
+    it 'does not add a trailing slash when path_info is empty' do
+      mock_app { get('/') { uri }}
+      get '/mounted', {}, { "SCRIPT_NAME" => '/mounted', "PATH_INFO" => '' }
+      assert_equal 'http://example.org/mounted', body
+    end
+
+    it 'does not add a trailing slash to relative uri when path_info is empty' do
+      mock_app { get('/') { uri(nil, false) }}
+      get '/mounted', {}, { "SCRIPT_NAME" => '/mounted', "PATH_INFO" => '' }
+      assert_equal '/mounted', body
+    end
+
     it 'handles integer input' do
       mock_app { get('/') { uri 123 }}
       get '/'
