@@ -16,6 +16,18 @@ RSpec.describe Rack::Protection::HttpOrigin do
     end
   end
 
+  it 'does not evaluate allow_if for an unsafe request without an Origin' do
+    allow_if_evaluated = false
+    mock_app do
+      use Rack::Protection::HttpOrigin,
+          allow_if: ->(_env) { allow_if_evaluated = true }
+      run DummyApp
+    end
+
+    expect(post('/')).to be_ok
+    expect(allow_if_evaluated).to be(false)
+  end
+
   %w[GET HEAD].each do |method|
     it "accepts #{method} requests with non-permitted Origin" do
       expect(send(method.downcase, '/', {}, 'HTTP_ORIGIN' => 'http://malicious.com')).to be_ok
