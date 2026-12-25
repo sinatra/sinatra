@@ -83,6 +83,9 @@ gem 'sass-embedded', '~> 1.54' unless (java && aarch64) || ruby31
 # commonmarker 2.0.1 is the last release with prebuilt gems for Ruby 3.1. Newer
 # ones are compiled from source there, and their bundled oniguruma fails to
 # build with GCC 15 (C23 by default), as on ubuntu-26.04.
+#
+# commonmarker 3.0 stopped enabling header_ids by default, so Tilt renders
+# headings without anchors and the markdown tests' 2.9+ expectations fail.
 ruby_head = RUBY_PATCHLEVEL == -1
-commonmarker_version = ruby31 ? '2.0.1' : nil
+commonmarker_version = ruby31 ? '2.0.1' : '< 3'
 gem 'commonmarker', commonmarker_version unless (java || ruby_head)
