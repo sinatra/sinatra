@@ -332,8 +332,11 @@ module Sinatra
                   request.host
                 end
       end
-      uri << request.script_name.to_s if add_script_name
-      uri << (addr || request.path_info).to_s
+      script_name = request.script_name.to_s
+      uri << script_name if add_script_name
+      path = (addr || request.path_info).to_s
+      # Don't let an empty PATH_INFO add a trailing slash to SCRIPT_NAME.
+      uri << path unless path.empty? && add_script_name && !script_name.empty?
       File.join uri
     end
 
