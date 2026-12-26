@@ -755,6 +755,20 @@ class HelpersTest < Minitest::Test
       get '/quote'
       assert_equal 'image/png;comment="\"Whatever.\""', response['Content-Type']
     end
+
+    it 'does not modify the params hash passed in' do
+      params = { :default => 'text/plain' }
+      mock_app do
+        get('/html') { content_type :html, params; 'ok' }
+        get('/png') { content_type :png, params; 'ok' }
+      end
+
+      get '/html'
+      assert_equal 'text/html;charset=utf-8', response['Content-Type']
+      get '/png'
+      assert_equal 'image/png', response['Content-Type']
+      assert_equal({ :default => 'text/plain' }, params)
+    end
   end
 
   describe 'attachment' do
