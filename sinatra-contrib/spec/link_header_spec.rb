@@ -43,6 +43,18 @@ RSpec.describe Sinatra::LinkHeader do
       elements = ["<something>", "foo=\"bar\"", "rel=\"from-filter\""]
       expect(headers['Link'].split(",").first.strip.split('; ').sort).to eq(elements)
     end
+
+    it "does not modify the options hash passed in" do
+      options = { :media => 'print' }
+      mock_app do
+        helpers Sinatra::LinkHeader
+        get('/') { stylesheet('/a.css', options) + link('/b', options) }
+      end
+
+      get '/'
+      expect(body).to eq('<link href="/a.css" media="print" type="text/css" rel="stylesheet" /><link href="/b" media="print" />')
+      expect(options).to eq(:media => 'print')
+    end
   end
 
   describe :stylesheet do
