@@ -534,7 +534,7 @@ module Sinatra
     # http://tools.ietf.org/html/rfc2616#section-14.9.1
     def cache_control(*values)
       if values.last.is_a?(Hash)
-        hash = values.pop
+        hash = values.pop.dup
         hash.reject! { |_k, v| v == false }
         hash.reject! { |k, v| values << k if v == true }
       else
@@ -571,7 +571,7 @@ module Sinatra
         max_age = time - Time.now
       end
 
-      values.last.merge!(max_age: max_age) { |_key, v1, v2| v1 || v2 }
+      values[-1] = values.last.merge(max_age: max_age) { |_key, v1, v2| v1 || v2 }
       cache_control(*values)
 
       response['Expires'] = time.httpdate
