@@ -991,6 +991,17 @@ class HelpersTest < Minitest::Test
       get '/bar'
       assert_equal ['public', 'no-cache'], response['Cache-Control'].split(', ')
     end
+
+    it 'does not modify the hash passed in' do
+      options = { :public => true, :no_store => false, :max_age => 60 }
+      mock_app { get('/') { cache_control options; 'ok' } }
+
+      2.times do
+        get '/'
+        assert_equal ['public', 'max-age=60'], response['Cache-Control'].split(', ')
+      end
+      assert_equal({ :public => true, :no_store => false, :max_age => 60 }, options)
+    end
   end
 
   describe 'expires' do
@@ -1052,6 +1063,19 @@ class HelpersTest < Minitest::Test
 
     it 'fails when Time.parse raises an ArgumentError' do
       assert_raises(ArgumentError) { get '/boom' }
+    end
+
+    it 'does not modify the hash passed in' do
+      options = { :public => true }
+      amount = 60
+      mock_app { get('/') { expires amount, options; 'ok' } }
+
+      get '/'
+      assert_equal ['public', 'max-age=60'], response['Cache-Control'].split(', ')
+      amount = 120
+      get '/'
+      assert_equal ['public', 'max-age=120'], response['Cache-Control'].split(', ')
+      assert_equal({ :public => true }, options)
     end
   end
 
