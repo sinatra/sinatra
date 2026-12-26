@@ -381,6 +381,7 @@ module Sinatra
     def content_type(type = nil, params = {})
       return response['content-type'] unless type
 
+      params = params.dup
       default = params.delete :default
       mime_type = mime_type(type) || default
       raise format('Unknown media type: %p', type) if mime_type.nil?
