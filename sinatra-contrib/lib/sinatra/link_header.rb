@@ -62,9 +62,9 @@ module Sinatra
     ##
     # Sets Link HTTP header and returns HTML tags for using stylesheets.
     def stylesheet(*urls)
-      urls << {} unless urls.last.respond_to? :to_hash
-      urls.last[:type] ||= mime_type(:css)
-      link(:stylesheet, *urls)
+      opts = urls.last.respond_to?(:to_hash) ? urls.pop.dup : {}
+      opts[:type] ||= mime_type(:css)
+      link(:stylesheet, *urls, opts)
     end
 
     ##
@@ -81,7 +81,7 @@ module Sinatra
     #   # Multiple URLs
     #   link :stylesheet, '/a.css', '/b.css'
     def link(*urls)
-      opts          = urls.last.respond_to?(:to_hash) ? urls.pop : {}
+      opts          = urls.last.respond_to?(:to_hash) ? urls.pop.dup : {}
       opts[:rel]    = urls.shift unless urls.first.respond_to? :to_str
       options       = opts.map { |k, v| " #{k}=#{v.to_s.inspect}" }
       html_pattern  = "<link href=\"%s\"#{options.join} />"
