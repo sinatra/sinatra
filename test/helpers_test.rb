@@ -1177,7 +1177,7 @@ class HelpersTest < Minitest::Test
 
         context "If-Unmodified-Since" do
           it 'results in 200 if resource has not been modified' do
-            get('/', {}, { 'HTTP_IF_UNMODIFIED_SINCE' => 'Sun, 26 Sep 2030 23:43:52 GMT' })
+            get('/', {}, { 'HTTP_IF_UNMODIFIED_SINCE' => (@last_modified_time + 1).httpdate })
             assert_equal 200, status
             assert_equal 'Boo!', body
           end
