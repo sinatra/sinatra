@@ -300,6 +300,29 @@ class HostAuthorization < Minitest::Test
       assert_equal 403, response.status
     end
 
+    it "keeps an allowlist set on Sinatra::Base when a subclass disables protection" do
+      Sinatra::Base.set :host_authorization, { permitted_hosts: ["allowed.org"] }
+      mock_app do
+        disable :protection
+        get("/") { "OK" }
+      end
+
+      get "/", {}, { "HTTP_HOST" => "bad-host.org" }
+      assert_equal 403, response.status
+    ensure
+      Sinatra::Base.set :host_authorization, -> { default_host_authorization }
+    end
+
+    it "refuses a host_authorization value it does not understand" do
+      mock_app do
+        set :host_authorization, ["allowed.org"] # meant permitted_hosts: [...]
+        get("/") { "OK" }
+      end
+
+      error = assert_raises(ArgumentError) { get "/" }
+      assert_includes error.message, '["allowed.org"]'
+    end
+
     it "permits any host with enable :host_authorization, as by default" do
       mock_app do
         enable :host_authorization

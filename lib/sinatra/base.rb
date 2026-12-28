@@ -1895,7 +1895,13 @@ module Sinatra
         return unless protection? || host_authorization_configured?
         return if Hash === protection && Array(protection[:except]).include?(:host_authorization)
 
-        options = Hash === host_authorization ? host_authorization.dup : default_host_authorization
+        options = case host_authorization
+                  when Hash then host_authorization.dup
+                  when true then default_host_authorization
+                  else
+                    raise ArgumentError, 'host_authorization must be a Hash of options, true or false, ' \
+                                         "got #{host_authorization.inspect}"
+                  end
         unless extra_permitted_hosts.empty?
           options[:permitted_hosts] = Array(options[:permitted_hosts]) + extra_permitted_hosts
         end
@@ -1905,7 +1911,7 @@ module Sinatra
 
       # An allowlist set on purpose has to survive `disable :protection`, only the default goes
       def host_authorization_configured?
-        method(:host_authorization).owner != Base.singleton_class || !extra_permitted_hosts.empty?
+        host_authorization != default_host_authorization || !extra_permitted_hosts.empty?
       end
 
       def default_host_authorization
