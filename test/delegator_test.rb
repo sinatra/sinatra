@@ -168,4 +168,5 @@ class DelegatorTest < Minitest::Test
   delegates 'production?'
   delegates 'helpers'
   delegates 'settings'
+  delegates 'permit_hosts'
 end

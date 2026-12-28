@@ -1934,6 +1934,36 @@ You can also hand in an array in order to disable a list of protections:
 set :protection, :except => [:path_traversal, :remote_token]
 ```
 
+`disable :protection` also turns off host authorization (see below), and
+`:host_authorization` can be listed in `:except` like any other protection.
+
+### Host authorization
+
+To guard against DNS rebinding, Sinatra only answers requests for hosts it
+recognizes. In development these are `localhost`, `*.localhost`, `*.test` and
+any IP address; in other environments every host is allowed until you list some.
+
+To reach your development app through a tunnel like ngrok, or under another
+hostname, permit that host. The development defaults are kept:
+
+```ruby
+permit_hosts "myapp.ngrok-free.app"
+```
+
+A leading dot permits a domain with all its subdomains, and `IPAddr` ranges
+work too:
+
+```ruby
+permit_hosts ".ngrok-free.app", IPAddr.new("10.0.0.0/8")
+```
+
+In development a blocked request tells you which line to add. You can also
+turn host authorization off entirely:
+
+```ruby
+disable :host_authorization
+```
+
 By default, Sinatra will only set up session based protection if `:sessions`
 have been enabled. See '[Using Sessions](#using-sessions)'. Sometimes you may want to set up
 sessions "outside" of the Sinatra app, such as in the config.ru or with a
@@ -2007,6 +2037,9 @@ set :protection, :session => true
     <p>
       You can pass a hash of options to <tt>host_authorization</tt>,
       to be used by the <tt>Rack::Protection::HostAuthorization</tt> middleware.
+      Set it to <tt>false</tt> (or use <tt>disable :host_authorization</tt>) to turn
+      the middleware off. <tt>disable :protection</tt> turns it off as well.
+      To add hosts while keeping the defaults, use <tt>permit_hosts</tt>.
     </p>
     <p>
       The middleware can block requests with unrecognized hostnames, to prevent DNS rebinding
@@ -2023,7 +2056,8 @@ set :protection, :session => true
           </ul>
         </li>
         <li><tt>status</tt> – the HTTP status code used in the response when a request is blocked (defaults to <tt>403</tt>)</li>
-        <li><tt>message</tt> – the body used in the response when a request is blocked (defaults to <tt>Host not permitted</tt>)</li>
+        <li><tt>message</tt> – the body used in the response when a request is blocked (defaults to <tt>Host not permitted</tt>,
+          with a hint on how to permit the host in development). Can be a <tt>Proc</tt>, which gets the blocked hostname</li>
         <li><tt>allow_if</tt> – supply a <tt>Proc</tt> to use custom allow/deny logic, the proc is passed the request environment</li>
       </ul>
     </p>

@@ -30,6 +30,8 @@ module Rack
     # [<tt>:allow_if</tt>] a Proc that, if it returns true, allows the request regardless of the
     #                      value of <tt>:permitted_hosts</tt>. Default value is <tt>nil</tt>, meaning
     #                      <tt>:permitted_hosts</tt> is respected and there are no exceptions.
+    # [<tt>:message</tt>] the response body for a blocked request. Can also be a Proc, which gets called
+    #                     with the blocked hostname (or <tt>nil</tt>) and must return a String.
     # [Rack::Protection::Base options] options supported by Rack::Protection::Base may affect this middleware.
     #
     #
@@ -53,7 +55,6 @@ module Rack
       private_constant :DOT,
                        :PORT_REGEXP,
                        :SUBDOMAINS
-      default_reaction :deny
       default_options allow_if: nil,
                       message: 'Host not permitted'
 
@@ -106,7 +107,26 @@ module Rack
         end
       end
 
+      def deny(env)
+        host = blocked_host(env)
+        warn env, "attack prevented by #{self.class}: host #{host.inspect} is not permitted"
+
+        message = options[:message]
+        message = message.call(host) if message.respond_to?(:call)
+        [options[:status], { 'content-type' => 'text/plain' }, [message.to_s]]
+      end
+      # Has to come after `deny` - `default_reaction` is an `alias_method`, and would grab `Base#deny`
+      default_reaction :deny
+
       private
+
+      def blocked_host(env)
+        request = Request.new(env)
+        origin_host = extract_host(request.host_authority)
+        return origin_host unless host_permitted?(origin_host)
+
+        extract_host(request.forwarded_authority)
+      end
 
       def extract_host(authority)
         authority.to_s.split(PORT_REGEXP).first&.downcase

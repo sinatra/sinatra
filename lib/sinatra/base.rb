@@ -1391,6 +1391,17 @@ module Sinatra
         opts.each { |key| set(key, false) }
       end
 
+      # Adds hosts to the <tt>permitted_hosts</tt> of the +host_authorization+
+      # setting, keeping the ones already there (like the development defaults).
+      # Accepts the same values as <tt>permitted_hosts</tt>:
+      #
+      #   permit_hosts "myapp.ngrok-free.app", ".example.com", IPAddr.new("10.0.0.0/8")
+      def permit_hosts(*hosts)
+        options = Hash === host_authorization ? host_authorization.dup : {}
+        options[:permitted_hosts] = Array(options[:permitted_hosts]) + hosts.flatten
+        set :host_authorization, options
+      end
+
       # Define a custom error handler. Optionally takes either an Exception
       # class, or an HTTP status code to specify which errors should be
       # handled.
@@ -1871,7 +1882,30 @@ module Sinatra
       end
 
       def setup_host_authorization(builder)
-        builder.use Rack::Protection::HostAuthorization, host_authorization
+        return unless protection? && host_authorization
+        return if Hash === protection && Array(protection[:except]).include?(:host_authorization)
+
+        options = host_authorization.dup
+        options[:message] ||= method(:host_not_permitted_hint) if development?
+        builder.use Rack::Protection::HostAuthorization, options
+      end
+
+      def host_not_permitted_hint(host)
+        return 'Host not permitted' unless host&.match?(/\A[a-z0-9\-.]+\z/i)
+
+        <<~MESSAGE
+          Host not permitted: #{host}
+
+          To allow requests to #{host}, add this to your app:
+
+              permit_hosts #{host.inspect}
+
+          or turn host authorization off with:
+
+              disable :host_authorization
+
+          This hint is only shown in development.
+        MESSAGE
       end
 
       def setup_sessions(builder)
@@ -2114,7 +2148,8 @@ module Sinatra
     delegate :get, :patch, :put, :post, :delete, :head, :options, :link, :unlink,
              :template, :layout, :before, :after, :error, :not_found, :configure,
              :set, :mime_type, :enable, :disable, :use, :development?, :test?,
-             :production?, :helpers, :settings, :register, :on_start, :on_stop
+             :production?, :helpers, :settings, :register, :on_start, :on_stop,
+             :permit_hosts
 
     class << self
       attr_accessor :target
