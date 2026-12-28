@@ -1391,6 +1391,26 @@ module Sinatra
         opts.each { |key| set(key, false) }
       end
 
+      # Adds hosts to the <tt>permitted_hosts</tt> of the +host_authorization+
+      # setting, keeping the ones already there (like the development defaults).
+      # Accepts hostnames, domains with a leading dot and +IPAddr+ objects:
+      #
+      #   configure :development do
+      #     permit_hosts "myapp.ngrok-free.app", ".example.com", IPAddr.new("10.0.0.0/8")
+      #   end
+      #
+      # Outside of development every host is permitted until some are listed, so
+      # calling this there restricts the app to just these hosts.
+      def permit_hosts(*hosts)
+        hosts = hosts.flatten
+        unsupported = hosts.reject { |host| String === host || IPAddr === host }
+        unless unsupported.empty?
+          raise ArgumentError, "permit_hosts takes hostnames (Strings) and IPAddr objects, got #{unsupported.map(&:inspect).join(', ')}"
+        end
+
+        set :extra_permitted_hosts, extra_permitted_hosts + hosts
+      end
+
       # Define a custom error handler. Optionally takes either an Exception
       # class, or an HTTP status code to specify which errors should be
       # handled.
@@ -1871,7 +1891,61 @@ module Sinatra
       end
 
       def setup_host_authorization(builder)
-        builder.use Rack::Protection::HostAuthorization, host_authorization
+        return unless host_authorization
+        return unless protection? || host_authorization_configured?
+        return if Hash === protection && Array(protection[:except]).include?(:host_authorization)
+
+        options = case host_authorization
+                  when Hash then host_authorization.dup
+                  when true then default_host_authorization
+                  else
+                    raise ArgumentError, 'host_authorization must be a Hash of options, true or false, ' \
+                                         "got #{host_authorization.inspect}"
+                  end
+        unless extra_permitted_hosts.empty?
+          options[:permitted_hosts] = Array(options[:permitted_hosts]) + extra_permitted_hosts
+        end
+        options[:message] ||= method(:host_not_permitted_hint) if development?
+        builder.use Rack::Protection::HostAuthorization, options
+      end
+
+      # An allowlist set on purpose has to survive `disable :protection`, only the default goes
+      def host_authorization_configured?
+        host_authorization != default_host_authorization || !extra_permitted_hosts.empty?
+      end
+
+      def default_host_authorization
+        return {} unless development?
+
+        {
+          permitted_hosts: [
+            'localhost',
+            '.localhost',
+            '.test',
+            IPAddr.new('0.0.0.0/0'),
+            IPAddr.new('::/0')
+          ]
+        }
+      end
+
+      def host_not_permitted_hint(host)
+        return 'Host not permitted' unless host&.match?(/\A[a-z0-9\-.]+\z/i)
+
+        <<~MESSAGE
+          Host not permitted: #{host}
+
+          To allow requests to #{host}, add this to your app:
+
+              configure :development do
+                permit_hosts #{host.inspect}
+              end
+
+          or turn host authorization off with:
+
+              disable :host_authorization
+
+          This hint is only shown in development.
+        MESSAGE
       end
 
       def setup_sessions(builder)
@@ -1972,21 +2046,8 @@ module Sinatra
     set :bind, proc { development? ? 'localhost' : '0.0.0.0' }
     set :port, Integer(ENV['PORT'] && !ENV['PORT'].empty? ? ENV['PORT'] : 4567)
     set :quiet, false
-    set :host_authorization, ->() do
-      if development?
-        {
-          permitted_hosts: [
-            "localhost",
-            ".localhost",
-            ".test",
-            IPAddr.new("0.0.0.0/0"),
-            IPAddr.new("::/0"),
-          ]
-        }
-      else
-        {}
-      end
-    end
+    set :host_authorization, -> { default_host_authorization }
+    set :extra_permitted_hosts, []
 
     ruby_engine = defined?(RUBY_ENGINE) && RUBY_ENGINE
 
@@ -2114,7 +2175,8 @@ module Sinatra
     delegate :get, :patch, :put, :post, :delete, :head, :options, :link, :unlink,
              :template, :layout, :before, :after, :error, :not_found, :configure,
              :set, :mime_type, :enable, :disable, :use, :development?, :test?,
-             :production?, :helpers, :settings, :register, :on_start, :on_stop
+             :production?, :helpers, :settings, :register, :on_start, :on_stop,
+             :permit_hosts
 
     class << self
       attr_accessor :target
