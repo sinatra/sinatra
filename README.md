@@ -1934,7 +1934,8 @@ You can also hand in an array in order to disable a list of protections:
 set :protection, :except => [:path_traversal, :remote_token]
 ```
 
-`disable :protection` also turns off host authorization (see below), and
+`disable :protection` also turns off host authorization (see below) unless
+you configured it explicitly, and
 `:host_authorization` can be listed in `:except` like any other protection.
 
 ### Host authorization
@@ -1947,14 +1948,18 @@ To reach your development app through a tunnel like ngrok, or under another
 hostname, permit that host. The development defaults are kept:
 
 ```ruby
-permit_hosts "myapp.ngrok-free.app"
+configure :development do
+  permit_hosts "myapp.ngrok-free.app"
+end
 ```
 
 A leading dot permits a domain with all its subdomains, and `IPAddr` ranges
-work too:
+work too. Outside of development, listing hosts restricts the app to just those:
 
 ```ruby
-permit_hosts ".ngrok-free.app", IPAddr.new("10.0.0.0/8")
+configure :production do
+  permit_hosts ".example.com", IPAddr.new("10.0.0.0/8")
+end
 ```
 
 In development a blocked request tells you which line to add. You can also
@@ -2038,7 +2043,8 @@ set :protection, :session => true
       You can pass a hash of options to <tt>host_authorization</tt>,
       to be used by the <tt>Rack::Protection::HostAuthorization</tt> middleware.
       Set it to <tt>false</tt> (or use <tt>disable :host_authorization</tt>) to turn
-      the middleware off. <tt>disable :protection</tt> turns it off as well.
+      the middleware off. <tt>disable :protection</tt> turns it off as well, unless
+      <tt>host_authorization</tt> or <tt>permit_hosts</tt> was configured explicitly.
       To add hosts while keeping the defaults, use <tt>permit_hosts</tt>.
     </p>
     <p>

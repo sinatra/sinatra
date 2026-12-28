@@ -48,6 +48,7 @@ class HostAuthorization < Minitest::Test
 
       assert_equal 403, response.status
       assert_includes body, %(permit_hosts "abc123.ngrok-free.app")
+      assert_includes body, "configure :development do"
       assert_includes body, "disable :host_authorization"
     end
 
@@ -106,6 +107,56 @@ class HostAuthorization < Minitest::Test
 
       assert_equal 200, response.status
       assert_equal "OK", body
+    end
+
+    it "restores the defaults with enable :host_authorization" do
+      mock_app do
+        disable :host_authorization
+        enable :host_authorization
+        get("/") { "OK" }
+      end
+
+      get "/", {}, { "HTTP_HOST" => "localhost" }
+      assert_equal 200, response.status
+
+      get "/", {}, { "HTTP_HOST" => "example.com" }
+      assert_equal 403, response.status
+    end
+
+    it "keeps hosts from permit_hosts in effect when protection is disabled" do
+      mock_app do
+        disable :protection
+        permit_hosts "abc123.ngrok-free.app"
+        get("/") { "OK" }
+      end
+
+      get "/", {}, { "HTTP_HOST" => "abc123.ngrok-free.app" }
+      assert_equal 200, response.status
+
+      get "/", {}, { "HTTP_HOST" => "example.com" }
+      assert_equal 403, response.status
+    end
+
+    it "refuses host types it cannot match" do
+      error = assert_raises(ArgumentError) do
+        mock_app { permit_hosts(/\.example\.com\z/) }
+      end
+      assert_includes error.message, "/\\.example\\.com\\z/"
+    end
+
+    it "picks up the environment when building the app, not when permit_hosts is called" do
+      mock_app do
+        permit_hosts "abc123.ngrok-free.app"
+        set :environment, :production
+        get("/") { "OK" }
+      end
+
+      get "/", {}, { "HTTP_HOST" => "abc123.ngrok-free.app" }
+      assert_equal 200, response.status
+
+      get "/", {}, { "HTTP_HOST" => "localhost" } # development defaults must not leak into production
+      assert_equal 403, response.status
+      assert_equal "Host not permitted", body
     end
 
     it "allows any host when host_authorization is disabled" do
@@ -236,6 +287,27 @@ class HostAuthorization < Minitest::Test
       get "/", {}, { "HTTP_HOST" => "bad-host.org" }
       assert_equal 403, response.status
       assert_equal "Host not permitted", body # no development hint
+    end
+
+    it "keeps an explicit allowlist when protection is disabled" do
+      mock_app do
+        disable :protection
+        set :host_authorization, { permitted_hosts: ["allowed.org"] }
+        get("/") { "OK" }
+      end
+
+      get "/", {}, { "HTTP_HOST" => "bad-host.org" }
+      assert_equal 403, response.status
+    end
+
+    it "permits any host with enable :host_authorization, as by default" do
+      mock_app do
+        enable :host_authorization
+        get("/") { "OK" }
+      end
+
+      get "/", {}, { "HTTP_HOST" => "some-host.org" }
+      assert_equal 200, response.status
     end
 
     it "accepts a Proc as the message" do

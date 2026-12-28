@@ -1393,13 +1393,22 @@ module Sinatra
 
       # Adds hosts to the <tt>permitted_hosts</tt> of the +host_authorization+
       # setting, keeping the ones already there (like the development defaults).
-      # Accepts the same values as <tt>permitted_hosts</tt>:
+      # Accepts hostnames, domains with a leading dot and +IPAddr+ objects:
       #
-      #   permit_hosts "myapp.ngrok-free.app", ".example.com", IPAddr.new("10.0.0.0/8")
+      #   configure :development do
+      #     permit_hosts "myapp.ngrok-free.app", ".example.com", IPAddr.new("10.0.0.0/8")
+      #   end
+      #
+      # Outside of development every host is permitted until some are listed, so
+      # calling this there restricts the app to just these hosts.
       def permit_hosts(*hosts)
-        options = Hash === host_authorization ? host_authorization.dup : {}
-        options[:permitted_hosts] = Array(options[:permitted_hosts]) + hosts.flatten
-        set :host_authorization, options
+        hosts = hosts.flatten
+        unsupported = hosts.reject { |host| String === host || IPAddr === host }
+        unless unsupported.empty?
+          raise ArgumentError, "permit_hosts takes hostnames (Strings) and IPAddr objects, got #{unsupported.map(&:inspect).join(', ')}"
+        end
+
+        set :extra_permitted_hosts, extra_permitted_hosts + hosts
       end
 
       # Define a custom error handler. Optionally takes either an Exception
@@ -1882,12 +1891,35 @@ module Sinatra
       end
 
       def setup_host_authorization(builder)
-        return unless protection? && host_authorization
+        return unless host_authorization
+        return unless protection? || host_authorization_configured?
         return if Hash === protection && Array(protection[:except]).include?(:host_authorization)
 
-        options = host_authorization.dup
+        options = Hash === host_authorization ? host_authorization.dup : default_host_authorization
+        unless extra_permitted_hosts.empty?
+          options[:permitted_hosts] = Array(options[:permitted_hosts]) + extra_permitted_hosts
+        end
         options[:message] ||= method(:host_not_permitted_hint) if development?
         builder.use Rack::Protection::HostAuthorization, options
+      end
+
+      # An allowlist set on purpose has to survive `disable :protection`, only the default goes
+      def host_authorization_configured?
+        method(:host_authorization).owner != Base.singleton_class || !extra_permitted_hosts.empty?
+      end
+
+      def default_host_authorization
+        return {} unless development?
+
+        {
+          permitted_hosts: [
+            'localhost',
+            '.localhost',
+            '.test',
+            IPAddr.new('0.0.0.0/0'),
+            IPAddr.new('::/0')
+          ]
+        }
       end
 
       def host_not_permitted_hint(host)
@@ -1898,7 +1930,9 @@ module Sinatra
 
           To allow requests to #{host}, add this to your app:
 
-              permit_hosts #{host.inspect}
+              configure :development do
+                permit_hosts #{host.inspect}
+              end
 
           or turn host authorization off with:
 
@@ -2006,21 +2040,8 @@ module Sinatra
     set :bind, proc { development? ? 'localhost' : '0.0.0.0' }
     set :port, Integer(ENV['PORT'] && !ENV['PORT'].empty? ? ENV['PORT'] : 4567)
     set :quiet, false
-    set :host_authorization, ->() do
-      if development?
-        {
-          permitted_hosts: [
-            "localhost",
-            ".localhost",
-            ".test",
-            IPAddr.new("0.0.0.0/0"),
-            IPAddr.new("::/0"),
-          ]
-        }
-      else
-        {}
-      end
-    end
+    set :host_authorization, -> { default_host_authorization }
+    set :extra_permitted_hosts, []
 
     ruby_engine = defined?(RUBY_ENGINE) && RUBY_ENGINE
 

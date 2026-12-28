@@ -1,7 +1,7 @@
 ## Unreleased
 
-* **Breaking**: `disable :protection` now also disables `Rack::Protection::HostAuthorization` ([#2106](https://github.com/sinatra/sinatra/issues/2106))
-* New: `disable :host_authorization` and `set :protection, except: :host_authorization` turn off just host authorization
+* **Breaking**: `disable :protection` now also disables `Rack::Protection::HostAuthorization`, unless `host_authorization` or `permit_hosts` was set explicitly ([#2106](https://github.com/sinatra/sinatra/issues/2106))
+* New: `enable :host_authorization` restores the defaults, `disable :host_authorization` and `set :protection, except: :host_authorization` turn off just host authorization
 * New: `permit_hosts` adds hosts to `permitted_hosts`, keeping the development defaults
 * New: In development, a blocked host gets a response saying how to permit it
 * New: `Rack::Protection::HostAuthorization` accepts a Proc for `:message`, and logs which host it blocked
