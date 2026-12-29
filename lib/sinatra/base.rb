@@ -1102,7 +1102,11 @@ module Sinatra
 
       params.delete('ignore') # TODO: better params handling, maybe turn it into "smart" object or detect changes
       force_encoding(params)
+      previous_params = {}
+      params.each_key { |k| previous_params[k] = @params[k] if @params.key?(k) }
       @params = @params.merge(params) { |_k, v1, v2| v2 || v1 } if params.any?
+      merged_params = {}
+      params.each_key { |k| merged_params[k] = @params[k] }
 
       regexp_exists = pattern.is_a?(Mustermann::Regular) || (pattern.respond_to?(:patterns) && pattern.patterns.any? { |subpattern| subpattern.is_a?(Mustermann::Regular) })
       if regexp_exists
@@ -1122,7 +1126,19 @@ module Sinatra
       raise
     ensure
       params ||= {}
-      params.each { |k, _| @params.delete(k) } unless @env['sinatra.error.params']
+      previous_params ||= {}
+      merged_params ||= {}
+      unless @env['sinatra.error.params']
+        params.each_key do |k|
+          next unless @params.key?(k) && @params[k] == merged_params[k]
+
+          if previous_params.key?(k)
+            @params[k] = previous_params[k]
+          else
+            @params.delete(k)
+          end
+        end
+      end
     end
 
     # No matching route was found or all routes passed. The default
