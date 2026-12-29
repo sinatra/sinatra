@@ -48,6 +48,54 @@ class MiddlewareTest < Minitest::Test
     assert_equal "UpcaseMiddleware, DowncaseMiddleware", response['X-Tests']
   end
 
+  class RequestObserver
+    def initialize(app, label, key:, &observe)
+      @app, @label, @key, @observe = app, label, key, observe
+    end
+
+    def call(env)
+      @observe.call(@label, env[@key])
+      @app.call(env)
+    end
+  end
+
+  it "can observe the request before the default method override middleware" do
+    observed = []
+    record = proc { |label, method| observed << [label, method] }
+    @app.enable :method_override
+    @app.put('/submit') { 'updated' }
+    @app.use RequestObserver, :after, key: 'REQUEST_METHOD', &record
+    @app.prepend_middleware RequestObserver, :before, key: 'REQUEST_METHOD', &record
+
+    post '/submit', { '_method' => 'PUT' }
+    assert_equal 'updated', body
+    assert_equal [[:before, 'POST'], [:after, 'PUT']], observed
+  end
+
+  it "puts the latest prepend first and rebuilds a cached pipeline" do
+    @app.use MockMiddleware
+    @app.prepend_middleware DowncaseMiddleware
+    get '/Foo'
+    assert_equal '/foo', body
+    @app.prepend_middleware UpcaseMiddleware
+    get '/Foo'
+    assert_equal 'UpcaseMiddleware, DowncaseMiddleware, MockMiddleware', response['X-Tests']
+    assert_equal '/foo', body
+  end
+
+  it "prepends before inherited middleware and resets only local entries" do
+    parent = @app
+    parent.prepend_middleware UpcaseMiddleware
+    @app = Sinatra.new(parent)
+    @app.prepend_middleware DowncaseMiddleware
+    get '/Foo'
+    assert_equal 'DowncaseMiddleware, UpcaseMiddleware', response['X-Tests']
+    @app.reset!
+    get '/Foo'
+    assert_equal 'UpcaseMiddleware', response['X-Tests']
+    assert_equal '/FOO', body
+  end
+
   it "resets the prebuilt pipeline when new middleware is added" do
     @app.use UpcaseMiddleware
     get '/Foo'

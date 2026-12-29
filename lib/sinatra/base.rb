@@ -1313,6 +1313,7 @@ module Sinatra
         @middleware     = []
         @prototype      = nil
         @extensions     = []
+        @prepended_middleware = []
 
         @templates = if superclass.respond_to?(:templates)
                        Hash.new { |_hash, key| superclass.templates[key] }
@@ -1330,12 +1331,21 @@ module Sinatra
         end
       end
 
-      # Middleware used in this class and all superclasses.
+      # Middleware registered with use in this class and all superclasses.
       def middleware
         if superclass.respond_to?(:middleware)
           superclass.middleware + @middleware
         else
           @middleware
+        end
+      end
+
+      # Middleware wrapping the defaults, outermost first.
+      def prepended_middleware
+        if superclass.respond_to?(:prepended_middleware)
+          @prepended_middleware + superclass.prepended_middleware
+        else
+          @prepended_middleware
         end
       end
 
@@ -1584,6 +1594,13 @@ module Sinatra
       end
       ruby2_keywords(:use) if respond_to?(:ruby2_keywords, true)
 
+      # Wrap the entire Sinatra stack, including the default Rack middleware.
+      def prepend_middleware(middleware, *args, &block)
+        @prototype = nil
+        @prepended_middleware.unshift([middleware, args, block])
+      end
+      ruby2_keywords(:prepend_middleware) if respond_to?(:ruby2_keywords, true)
+
       # Stop the self-hosted server if running.
       def quit!
         return unless running?
@@ -1666,6 +1683,9 @@ module Sinatra
       # the given +app+ as end point.
       def build(app)
         builder = Rack::Builder.new
+        prepended_middleware.each do |component, args, block|
+          builder.use(component, *args, &block)
+        end
         setup_default_middleware builder
         setup_middleware builder
         builder.run app
@@ -2113,8 +2133,9 @@ module Sinatra
 
     delegate :get, :patch, :put, :post, :delete, :head, :options, :link, :unlink,
              :template, :layout, :before, :after, :error, :not_found, :configure,
-             :set, :mime_type, :enable, :disable, :use, :development?, :test?,
-             :production?, :helpers, :settings, :register, :on_start, :on_stop
+             :set, :mime_type, :enable, :disable, :use, :prepend_middleware,
+             :development?, :test?, :production?, :helpers, :settings,
+             :register, :on_start, :on_stop
 
     class << self
       attr_accessor :target

@@ -163,6 +163,7 @@ class DelegatorTest < Minitest::Test
   delegates 'enable'
   delegates 'disable'
   delegates 'use'
+  delegates 'prepend_middleware'
   delegates 'development?'
   delegates 'test?'
   delegates 'production?'

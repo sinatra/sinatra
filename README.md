@@ -2422,6 +2422,20 @@ debugging, URL routing, authentication, and session handling. Sinatra uses
 many of these components automatically based on configuration so you
 typically don't have to `use` them explicitly.
 
+To wrap the entire Sinatra stack, call `prepend_middleware`. For example,
+a request logger can record the original HTTP method before
+`Rack::MethodOverride` changes it.
+
+```ruby
+prepend_middleware RequestLogger
+```
+
+The most recent prepend runs first, followed by earlier prepends, inherited
+prepends, Sinatra's defaults and finally middleware registered with `use`.
+The arguments and block work the same way as for `use`. Keep in mind that
+sessions and other services supplied by the defaults are not yet available
+when the outer middleware receives the request.
+
 You can find useful middleware in
 [rack](https://github.com/rack/rack/tree/main/lib/rack),
 [rack-contrib](https://github.com/rack/rack-contrib#readme),
