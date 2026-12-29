@@ -174,6 +174,19 @@ class BeforeFilterTest < Minitest::Test
     assert_equal 'Error handled before', body
     assert_equal 'This begins', doodle
   end
+
+  it 'keeps request params shadowed by a named filter param' do
+    mock_app do
+      before('/:id') { }
+      get('/items') { params['id'].to_s }
+      post('/items') { params['id'].to_s }
+    end
+
+    get '/items?id=5'
+    assert_body '5'
+    post '/items', 'id' => '5'
+    assert_body '5'
+  end
 end
 
 class AfterFilterTest < Minitest::Test
