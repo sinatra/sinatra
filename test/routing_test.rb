@@ -843,6 +843,22 @@ class RoutingTest < Minitest::Test
     assert_equal 'Hello World', body
   end
 
+  it "keeps request params shadowed by a passed route param" do
+    mock_app {
+      get '/:id' do
+        pass
+      end
+
+      get '/items' do
+        params['id'].to_s
+      end
+    }
+
+    get '/items?id=5'
+    assert ok?
+    assert_equal '5', body
+  end
+
   it "makes original request params available in error handler" do
     mock_app {
       disable :raise_errors
