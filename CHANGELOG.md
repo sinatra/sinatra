@@ -1,5 +1,7 @@
 ## Unreleased
 
+* Fix: Keep request params that share a name with a filter or passed route param, instead of deleting them when the filter or route finishes
+
 ## 4.2.2 / 2026-11-17
 
 * Fix: Require a dot before the domain for leading-dot `permitted_hosts` in `Rack::Protection::HostAuthorization`
